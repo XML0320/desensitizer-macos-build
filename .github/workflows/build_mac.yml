@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14   # Apple Silicon (arm64)，适配近 3 年主流 Mac
+    runs-on: macos-13   # Intel (x86_64)，免费计划可用；Apple Silicon 经 Rosetta 2 运行
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,20 +44,20 @@ jobs:
           ARCHIVE=$(find 产物 -maxdepth 1 -type d -name 'v1.5_*' | head -n 1)
           echo "ARCHIVE=$ARCHIVE"
           # 压缩 .app 与源码包，保留符号链接与扩展属性
-          ditto -c -k --sequesterRsrc --keepParent "$ARCHIVE/文档脱敏工具_v1.5.app" "文档脱敏工具_v1.5_macOS_arm64.app.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$ARCHIVE/文档脱敏工具_v1.5.app" "文档脱敏工具_v1.5_macOS.app.zip"
           cp "$ARCHIVE/源码_文档脱敏工具_v1.5.zip" "源码_文档脱敏工具_v1.5.zip"
           ls -lh *.zip
 
       - name: Publish release assets
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: macos-v1.5-arm64
-          name: 文档脱敏工具 v1.5 (macOS arm64)
+          tag_name: macos-v1.5
+          name: 文档脱敏工具 v1.5 (macOS)
           body: |
-            由 GitHub Actions 在 macOS 14 (Apple Silicon) 上自动构建。
-            - 文档脱敏工具_v1.5_macOS_arm64.app.zip：可运行的 .app 应用包
+            由 GitHub Actions 在 macOS 13 (x86_64) 上自动构建。
+            - 文档脱敏工具_v1.5_macOS.app.zip：可运行的 .app 应用包
             - 源码_文档脱敏工具_v1.5.zip：完整源码
             首次打开若被 Gatekeeper 拦截，请右键「打开」或执行 xattr -d com.apple.quarantine。
           files: |
-            文档脱敏工具_v1.5_macOS_arm64.app.zip
+            文档脱敏工具_v1.5_macOS.app.zip
             源码_文档脱敏工具_v1.5.zip

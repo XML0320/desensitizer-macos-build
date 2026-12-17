@@ -1,0 +1,63 @@
+name: Build macOS App
+
+# 在 macOS 运行器上构建 .app，产物以 Release 资产发布，便于匿名下载。
+# 推送到 main 分支会自动触发；也可在 Actions 页面手动触发。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14   # Apple Silicon (arm64)，适配近 3 年主流 Mac
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Regenerate icons
+        run: python tools/make_icon.py
+
+      - name: Build .app (v1.5)
+        env:
+          BUILD_VERSION: 'v1.5'
+        run: |
+          python build.py
+
+      - name: Locate and archive artifacts
+        run: |
+          set -e
+          echo "==> 产物目录："
+          ls -la 产物/
+          ARCHIVE=$(find 产物 -maxdepth 1 -type d -name 'v1.5_*' | head -n 1)
+          echo "ARCHIVE=$ARCHIVE"
+          # 压缩 .app 与源码包，保留符号链接与扩展属性
+          ditto -c -k --sequesterRsrc --keepParent "$ARCHIVE/文档脱敏工具_v1.5.app" "文档脱敏工具_v1.5_macOS_arm64.app.zip"
+          cp "$ARCHIVE/源码_文档脱敏工具_v1.5.zip" "源码_文档脱敏工具_v1.5.zip"
+          ls -lh *.zip
+
+      - name: Publish release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: macos-v1.5-arm64
+          name: 文档脱敏工具 v1.5 (macOS arm64)
+          body: |
+            由 GitHub Actions 在 macOS 14 (Apple Silicon) 上自动构建。
+            - 文档脱敏工具_v1.5_macOS_arm64.app.zip：可运行的 .app 应用包
+            - 源码_文档脱敏工具_v1.5.zip：完整源码
+            首次打开若被 Gatekeeper 拦截，请右键「打开」或执行 xattr -d com.apple.quarantine。
+          files: |
+            文档脱敏工具_v1.5_macOS_arm64.app.zip
+            源码_文档脱敏工具_v1.5.zip
